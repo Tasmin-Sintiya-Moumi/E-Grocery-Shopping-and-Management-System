@@ -45,6 +45,10 @@
         window.location.href = 
         'verify.html?email=' + encodeURIComponent(document.getElementById('email').value);
       } catch (err) {
+        if (/verify your email/.test(err.message)) {
+          window.location.href = 'verify.html?email=' + encodeURIComponent(document.getElementById('email').value);
+          return;
+        }
         msg.innerHTML = `<p class="error">${err.message}</p>`;
       }
     });
