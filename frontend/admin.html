@@ -77,21 +77,23 @@
     });
 
     function adminCard(p) {
-      const img = p.image || 'https://via.placeholder.com/220x140?text=' + encodeURIComponent(p.name);
-      return `
-        <div class="product-card">
-          <img src="${img}" alt="${p.name}">
-          <h3>${p.name}</h3>
+       const img = p.image || 'https://via.placeholder.com/220x140?text=' + encodeURIComponent(p.name);
+       return `
+          <div class="product-card">
+          <img src="${esc(img)}" alt="${esc(p.name)}">
+          <h3>${esc(p.name)}</h3>
           <div class="price">BDT ${Number(p.price).toFixed(2)}</div>
           <div class="muted">Stock: ${p.stock}</div>
-          <button class="btn" onclick='editProduct(${JSON.stringify(p)})'>Edit</button>
+          <button class="btn" onclick='editProduct(${esc(JSON.stringify(p))})'>Edit</button>
           <button class="btn danger" onclick="deleteProduct(${p.id})">Delete</button>
-        </div>`;
+          </div>`;
     }
 
     async function loadProducts() {
       const grid = document.getElementById('productGrid');
-      const products = await Api.getProducts();
+      const products = await Api.getProducts(user.role === 'seller'
+          ? `?seller_id=${user.id}&limit=1000`
+          : '?limit=1000');
       grid.innerHTML = products.map(adminCard).join('');
     }
 

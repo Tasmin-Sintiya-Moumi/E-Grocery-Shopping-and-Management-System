@@ -23,6 +23,10 @@ function requireLogin() {
 function renderNavAuthArea(elementId) {
   const el = document.getElementById(elementId);
   if (!el) return;
+  function esc(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
   const user = getUser();
 
   if (user) {

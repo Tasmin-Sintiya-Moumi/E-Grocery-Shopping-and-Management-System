@@ -46,19 +46,20 @@
       const options = STATUSES.map(s =>
         `<option value="${s}" ${s === order.status ? 'selected' : ''}>${s}</option>`
       ).join('');
-      return `<select onchange="updateStatus(${order.id}, this.value)">${options}</select>`;
+      const locked = Number(order.can_update) ? '' : 'disabled title="Includes other sellers\' items"';
+      return `<select ${locked} onchange="updateStatus(${order.id}, this.value)">${options}</select>`;
     }
 
     function orderRow(o) {
       return `
-        <tr>
-          <td>#${o.id}</td>
-          <td>${o.buyer_name}<br><span class="muted">${o.buyer_email}</span></td>
-          <td>${new Date(o.created_at).toLocaleDateString()}</td>
-          <td>BDT ${Number(o.total_amount).toFixed(2)}</td>
-          <td>${o.shipping_address || '-'}</td>
-          <td>${statusDropdown(o)}</td>
-        </tr>`;
+      <tr>
+        <td>#${o.id}</td>
+        <td>${esc(o.buyer_name)}<br><span class="muted">${esc(o.buyer_email)}</span></td>
+        <td>${new Date(o.created_at).toLocaleDateString()}</td>
+        <td>BDT ${Number(o.total_amount).toFixed(2)}</td>
+        <td>${esc(o.shipping_address || '-')}</td>
+        <td>${statusDropdown(o)}</td>
+      </tr>`;
     }
 
     async function loadOrders() {
