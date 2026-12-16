@@ -6,7 +6,7 @@ const router = express.Router();
 
 router.get('/', async (req, res) => {
   try {
-    const { search = '', category, page = 1, limit = 20 } = req.query;
+    const { search = '', category, seller_id, page = 1, limit = 20 } = req.query;
     const offset = (Math.max(1, page) - 1) * limit;
 
     let query = `
@@ -20,7 +20,11 @@ router.get('/', async (req, res) => {
       query += ' AND p.category_id = ?';
       params.push(category);
     }
-
+    
+    if (seller_id) {
+       query += ' AND p.seller_id = ?';
+       params.push(seller_id);
+    }
     query += ' ORDER BY p.created_at DESC LIMIT ? OFFSET ?';
     params.push(Number(limit), Number(offset));
 

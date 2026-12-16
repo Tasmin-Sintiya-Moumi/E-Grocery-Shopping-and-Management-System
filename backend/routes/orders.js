@@ -75,19 +75,30 @@ router.get('/', async (req, res) => {
   res.json(orders);
 });
 
-router.get('/all', requireRole('admin'), async (req, res) => {
-  try {
-    const [orders] = await pool.query(
-      `SELECT o.*, u.name AS buyer_name, u.email AS buyer_email
-       FROM orders o
-       JOIN users u ON o.user_id = u.id
-       ORDER BY o.created_at DESC`
-    );
 
+router.get('/all', requireRole('admin', 'seller'), async (req, res) => {
+  try {
+    const isAdmin = req.user.role === 'admin';
+    const sql = isAdmin
+      ? `SELECT o.*, u.name AS buyer_name, u.email AS buyer_email, 1 AS can_update
+         FROM orders o JOIN users u ON o.user_id = u.id
+         ORDER BY o.created_at DESC`
+      : `SELECT o.id, o.status, o.shipping_address, o.created_at,
+           u.name AS buyer_name, u.email AS buyer_email,
+           SUM(IF(p.seller_id = ?, oi.price * oi.quantity, 0)) AS total_amount,
+           SUM(IF(p.seller_id <=> ?, 0, 1)) = 0 AS can_update
+         FROM orders o
+         JOIN users u ON o.user_id = u.id
+         JOIN order_items oi ON oi.order_id = o.id
+         LEFT JOIN products p ON p.id = oi.product_id
+         GROUP BY o.id, u.name, u.email
+         HAVING SUM(p.seller_id <=> ?) > 0
+         ORDER BY o.created_at DESC`;
+    const [orders] = await pool.query(sql, isAdmin ? [] : [req.user.id, req.user.id, req.user.id]);
     res.json(orders);
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: 'Failed to fetch all orders' });
+    res.status(500).json({ message: 'Failed to fetch orders' });
   }
 });
 
@@ -105,12 +116,29 @@ router.get('/:id', async (req, res) => {
 
 
 router.put('/:id/status', requireRole('admin', 'seller'), async (req, res) => {
-  const { status } = req.body;
-  const valid = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
-  if (!valid.includes(status)) return res.status(400).json({ message: 'Invalid status' });
+  try {
+    const { status } = req.body;
+    const valid = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
+    if (!valid.includes(status)) return res.status(400).json({ message: 'Invalid status' });
 
-  await pool.query('UPDATE orders SET status = ? WHERE id = ?', [status, req.params.id]);
-  res.json({ message: 'Order status updated' });
+    if (req.user.role !== 'admin') {
+      const [items] = await pool.query(
+        `SELECT p.seller_id FROM order_items oi
+         LEFT JOIN products p ON p.id = oi.product_id WHERE oi.order_id = ?`,
+        [req.params.id]
+      );
+      if (items.length === 0 || items.some(i => i.seller_id !== req.user.id)) {
+        return res.status(403).json({ message: 'You can only update orders made up entirely of your products' });
+      }
+    }
+
+    const [result] = await pool.query('UPDATE orders SET status = ? WHERE id = ?', [status, req.params.id]);
+    if (result.affectedRows === 0) return res.status(404).json({ message: 'Order not found' });
+    res.json({ message: 'Order status updated' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Failed to update status' });
+  }
 });
 
 module.exports = router;

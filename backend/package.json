@@ -4,8 +4,10 @@
   "description": "Grocery e-commerce REST API (Node.js + Express + MySQL)",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "nodemon server.js"
+  "start": "node server.js",
+  "dev": "nodemon server.js",
+  "create-admin": "node scripts/create-admin.js",
+  "test": "node --test"
   },
   "dependencies": {
     "cloudinary": "^2.4.0",
