@@ -21,6 +21,7 @@
       <option value="buyer">Buyer</option>
       <option value="seller">Seller</option>
     </select>
+    <label><input type="checkbox" id="notify"> Email me order updates</label>
     <button type="submit" class="btn">Register</button>
     <div id="msg"></div>
     <p>Already have an account? <a href="login.html">Login</a></p>
@@ -38,10 +39,11 @@
           name: document.getElementById('name').value,
           email: document.getElementById('email').value,
           password: document.getElementById('password').value,
-          role: document.getElementById('role').value
+          role: document.getElementById('role').value,
+          notify: document.getElementById('notify').checked
         });
-        saveSession(res.token, res.user);
-        window.location.href = 'index.html';
+        window.location.href = 
+        'verify.html?email=' + encodeURIComponent(document.getElementById('email').value);
       } catch (err) {
         msg.innerHTML = `<p class="error">${err.message}</p>`;
       }
