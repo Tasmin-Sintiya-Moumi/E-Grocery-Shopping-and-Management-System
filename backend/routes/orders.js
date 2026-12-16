@@ -3,6 +3,7 @@ const pool = require('../config/db');
 const { requireAuth, requireRole } = require('../middleware/auth');
 
 const router = express.Router();
+const mail = require('../utils/mail');
 router.use(requireAuth);
 
 
@@ -134,6 +135,7 @@ router.put('/:id/status', requireRole('admin', 'seller'), async (req, res) => {
 
     const [result] = await pool.query('UPDATE orders SET status = ? WHERE id = ?', [status, req.params.id]);
     if (result.affectedRows === 0) return res.status(404).json({ message: 'Order not found' });
+    mail.notifyOrder(req.params.id, `Your order is now: ${status}.`);
     res.json({ message: 'Order status updated' });
   } catch (err) {
     console.error(err);
