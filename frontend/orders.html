@@ -15,7 +15,7 @@
   <div class="container">
     <h2>Your Orders</h2>
     <table>
-      <thead><tr><th>Order #</th><th>Date</th><th>Total</th><th>Status</th></tr></thead>
+      <thead><tr><th>Order #</th><th>Date</th><th>Total</th><th>Status</th><th>Payment</th></tr></thead>
       <tbody id="ordersBody"><tr><td colspan="4">Loading...</td></tr></tbody>
     </table>
   </div>
@@ -26,7 +26,7 @@
     requireLogin();
     const user = getUser();
     if (user.role === 'admin' || user.role === 'seller') {
-      window.location.href = 'admin-orders.html';
+      window.location.href = 'order_status.html';
     }
     renderNavAuthArea('navAuth');
 
@@ -41,11 +41,17 @@
                 <td>${new Date(o.created_at).toLocaleDateString()}</td>
                 <td>BDT${Number(o.total_amount).toFixed(2)}</td>
                 <td>${o.status}</td>
+                <td>${o.payment_status === 'paid' ? 'Paid' : o.status === 'cancelled' ? '-'
+                  : `<button class="btn" onclick="pay(${o.id})">Pay now</button>`}</td>
               </tr>`).join('')
           : '<tr><td colspan="4">No orders yet.</td></tr>';
       } catch (e) {
         body.innerHTML = `<tr><td colspan="4" class="error">${e.message}</td></tr>`;
       }
+    }
+    async function pay(id) {
+      try { location.href = (await apiRequest(`/payments/init/${id}`, { method: 'POST', auth: true })).url; }
+      catch (e) { alert(e.message); }
     }
     loadOrders();
   </script>

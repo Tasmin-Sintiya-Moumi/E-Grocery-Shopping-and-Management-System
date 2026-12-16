@@ -30,8 +30,13 @@
       const msg = document.getElementById('msg');
       try {
         const res = await Api.checkout(document.getElementById('address').value);
-        msg.innerHTML = `<p class="success">Order #${res.order_id} placed! Total: BDT${res.total.toFixed(2)}</p>`;
-        setTimeout(() => window.location.href = 'orders.html', 1200);
+        msg.innerHTML = `<p class="success">Order #${res.order_id} placed! Redirecting to payment. Total: BDT${res.total.toFixed(2)}</p>`;
+        try {
+          const pay = await apiRequest(`/payments/init/${res.order_id}`, { method: 'POST', auth: true });
+          window.location.href = pay.url;
+        } catch (e) {
+          window.location.href = 'orders.html?payment=failed';
+        }
       } catch (err) {
         msg.innerHTML = `<p class="error">${err.message}</p>`;
       }

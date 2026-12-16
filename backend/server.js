@@ -13,6 +13,21 @@ const app = express();
 
 app.use(cors());
 app.use(express.json());
+const cache = new Map();
+app.use((req, res, next) => {
+  if (req.method !== 'GET') { res.on('finish', () => cache.clear()); return next(); }
+  if (!/^\/api\/(products|categories)/.test(req.path)) return next();
+  const hit = cache.get(req.originalUrl);
+  if (hit && hit.until > Date.now()) return res.json(hit.body);
+  const json = res.json.bind(res);
+  res.json = body => {
+    if (res.statusCode === 200 && cache.size < 200) cache.set(req.originalUrl, { body, until: Date.now() + 60000 });
+    return json(body);
+  };
+  next();
+});
+app.get('/health', (req, res) => res.send('ok'));
+app.use('/api/payments', require('./routes/payments').router);
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/categories', categoryRoutes);
