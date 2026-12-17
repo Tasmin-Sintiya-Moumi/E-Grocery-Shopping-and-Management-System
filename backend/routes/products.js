@@ -52,6 +52,9 @@ router.post('/', requireAuth, requireRole('seller', 'admin'), async (req, res) =
     if (!name || price == null) {
       return res.status(400).json({ message: 'Name and price are required' });
     }
+    if (!(Number(price) >= 0) || (stock != null && !(Number.isInteger(Number(stock)) && Number(stock) >= 0))) {
+      return res.status(400).json({ message: 'Price must be 0 or more and stock a whole number 0 or more' });
+    }
 
     const [result] = await pool.query(
       `INSERT INTO products (name, description, price, stock, unit, image, category_id, seller_id)
@@ -75,6 +78,9 @@ router.put('/:id', requireAuth, requireRole('seller', 'admin'), async (req, res)
     }
 
     const { name, description, price, stock, unit, image, category_id } = req.body;
+    if ((price != null && !(Number(price) >= 0)) || (stock != null && !(Number.isInteger(Number(stock)) && Number(stock) >= 0))) {
+      return res.status(400).json({ message: 'Price must be 0 or more and stock a whole number 0 or more' });
+    }
     await pool.query(
       `UPDATE products SET name=?, description=?, price=?, stock=?, unit=?, image=?, category_id=?
        WHERE id = ?`,
