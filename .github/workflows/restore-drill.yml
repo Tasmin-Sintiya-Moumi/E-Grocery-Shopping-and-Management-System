@@ -1,0 +1,34 @@
+name: Restore drill
+on:
+  schedule: [{ cron: '0 21 1 * *' }]
+  workflow_dispatch:
+jobs:
+  drill:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env: { MYSQL_ROOT_PASSWORD: drill, MYSQL_DATABASE: restore_test }
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -h 127.0.0.1 -pdrill" --health-interval=5s --health-retries=20
+    env:
+      PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.S3_KEY }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET }}
+      AWS_DEFAULT_REGION: us-east-005
+    steps:
+      - run: |
+          set -euo pipefail
+          EP="${{ secrets.S3_ENDPOINT }}"; B="s3://${{ secrets.S3_BUCKET }}"
+          key=$(aws s3 ls "$B/" --endpoint-url "$EP" | awk '{print $4}' | grep -E '^grocery-.*\.sql\.gz\.enc$' | sort | tail -1)
+          [ -n "$key" ] || { echo "No backup found"; exit 1; }
+          aws s3 cp "$B/$key" . --endpoint-url "$EP"
+          aws s3 cp "$B/$key.sha256" . --endpoint-url "$EP"
+          sha256sum -c "$key.sha256"
+          openssl enc -d -aes-256-cbc -pbkdf2 -pass env:PASS -in "$key" | gunzip | MYSQL_PWD=drill mysql -h 127.0.0.1 -u root restore_test
+          echo "### Restore drill: $key" >> "$GITHUB_STEP_SUMMARY"
+          for t in users products orders order_items; do
+            n=$(MYSQL_PWD=drill mysql -h 127.0.0.1 -u root -N -e "SELECT COUNT(*) FROM restore_test.$t")
+            echo "- $t: $n rows" | tee -a "$GITHUB_STEP_SUMMARY"
+            [ "$t" != users ] || [ "$n" -gt 0 ] || { echo "users table is empty"; exit 1; }
+          done
