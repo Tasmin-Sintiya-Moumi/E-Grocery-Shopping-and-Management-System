@@ -47,15 +47,9 @@ router.post('/', async (req, res) => {
 });
 
 router.put('/:productId', async (req, res) => {
-<<<<<<< HEAD
-    const quantity = Number(req.body.quantity);
-      if (!validQty(quantity)) {
-        return res.status(400).json({ message: `Quantity must be a whole number from 1 to ${MAX_QTY} (use DELETE to remove)` });
-=======
   const quantity = Number(req.body.quantity);
   if (!validQty(quantity)) {
     return res.status(400).json({ message: `Quantity must be a whole number from 1 to ${MAX_QTY} (use DELETE to remove)` });
->>>>>>> 8bc9440 (fix)
   }
   await pool.query(
     'UPDATE cart_items SET quantity = ? WHERE user_id = ? AND product_id = ?',
