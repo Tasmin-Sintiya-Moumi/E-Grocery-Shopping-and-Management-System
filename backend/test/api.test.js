@@ -51,7 +51,7 @@ test('buyer cannot create products', async () => {
 test('public signup can never create an admin', async () => {
   log = [];
   handler = sql => sql.startsWith('SELECT id') ? [[]] : [{ insertId: 11 }];
-  assert.equal(await call('POST', '/auth/register', { body: { name: 'a', email: 'a@a.com', password: 'secret1', role: 'admin' } }), 201);
+  assert.equal(await call('POST', '/auth/register', { body: { name: 'Ann', email: 'a@a.com', password: 'secret123', role: 'admin' } }), 201);  
   const insert = log.find(l => l.sql.startsWith('INSERT INTO users'));
   assert.equal(insert.params[3], 'buyer');
 });
