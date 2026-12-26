@@ -38,11 +38,10 @@ function renderNavAuthArea(elementId) {
       ${isStaff ? '<a href="admin.html">Admin</a>' : ''}
       ${isStaff ? '<a href="order_status.html">Manage Orders</a>' : ''}
       ${!isStaff ? '<a href="orders.html">My Orders</a>' : ''}
-      <a href="cart.html">Cart</a>
+      ${user.role !== 'admin' ? '<a href="cart.html">Cart</a>' : ''}
       <a href="about.html">About Us</a>
       <button class="theme-toggle" onclick="toggleTheme()">🌙</button>
       <button id="logoutBtn" class="link-btn">Logout</button>
-      
     `;
     document.getElementById('logoutBtn').addEventListener('click', logout);
   } else {
@@ -51,6 +50,8 @@ function renderNavAuthArea(elementId) {
       <a href="login.html">Login</a>
       <a href="register.html">Register</a>
       <a href="cart.html">Cart</a>
+      <a href="about.html">About Us</a>
+      <button class="theme-toggle" onclick="toggleTheme()">🌙</button>
     `;
   }
 }

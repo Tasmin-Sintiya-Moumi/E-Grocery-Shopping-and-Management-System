@@ -27,6 +27,7 @@
   <script src="js/auth.js"></script>
   <script>
     requireLogin();
+    if (getUser().role === 'admin') window.location.href = 'index.html';
     renderNavAuthArea('navAuth');
 
     function cartRow(item) {

@@ -55,12 +55,15 @@
       return o.payment_method === 'cod' ? 'Cash on delivery' : 'Awaiting online payment';
     }
 
+    const ALL_STATUSES = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
+
     function statusDropdown(order) {
-      const choices = [order.status, ...(NEXT[order.status] || [])];
-      const options = choices.map(s =>
-        `<option value="${s}" ${s === order.status ? 'selected' : ''}>${s}</option>`
-      ).join('');
-      const final = !(NEXT[order.status] || []).length;
+      const allowed = NEXT[order.status] || [];
+      const options = ALL_STATUSES.map(s => {
+        const ok = s === order.status || allowed.includes(s);
+        return `<option value="${s}" ${s === order.status ? 'selected' : ''} ${ok ? '' : 'disabled'}>${s}</option>`;
+      }).join('');
+      const final = !allowed.length;
       const locked = !Number(order.can_update) ? 'disabled title="Includes other sellers\' items"'
         : final ? 'disabled title="Final status"' : '';
       return `<select ${locked} onchange="updateStatus(${order.id}, this.value)">${options}</select>`;
