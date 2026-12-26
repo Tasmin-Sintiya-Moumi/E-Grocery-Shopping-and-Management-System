@@ -361,3 +361,15 @@ tr:hover td { background: #fafafa; }
 .social-section { text-align: center; }
 .social-icons a { display: inline-block; margin: 0 10px; }
 .social-icons img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+
+/* Dark mode: green text becomes white */
+[data-theme="dark"] header .logo,
+[data-theme="dark"] .nav-user,
+[data-theme="dark"] .product-card .price,
+[data-theme="dark"] .success,
+[data-theme="dark"] th,
+[data-theme="dark"] .about-section h3,
+[data-theme="dark"] nav a:hover,
+[data-theme="dark"] .link-btn:hover {
+  color: #ffffff;
+}
