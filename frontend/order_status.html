@@ -21,11 +21,12 @@
           <th>Buyer</th>
           <th>Date</th>
           <th>Total</th>
+          <th>Payment</th>
           <th>Address</th>
           <th>Status</th>
         </tr>
       </thead>
-      <tbody id="ordersBody"><tr><td colspan="6">Loading...</td></tr></tbody>
+      <tbody id="ordersBody"><tr><td colspan="7">Loading...</td></tr></tbody>
     </table>
   </div>
 
@@ -40,13 +41,28 @@
     }
     renderNavAuthArea('navAuth');
 
-    const STATUSES = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
+    const NEXT = {
+      pending: ['processing', 'cancelled'],
+      processing: ['shipped', 'cancelled'],
+      shipped: ['delivered'],
+      delivered: [],
+      cancelled: []
+    };
+
+    function paymentText(o) {
+      if (o.payment_status === 'refund_due') return 'Refund due';
+      if (o.payment_status === 'paid') return 'Paid';
+      return o.payment_method === 'cod' ? 'Cash on delivery' : 'Awaiting online payment';
+    }
 
     function statusDropdown(order) {
-      const options = STATUSES.map(s =>
+      const choices = [order.status, ...(NEXT[order.status] || [])];
+      const options = choices.map(s =>
         `<option value="${s}" ${s === order.status ? 'selected' : ''}>${s}</option>`
       ).join('');
-      const locked = Number(order.can_update) ? '' : 'disabled title="Includes other sellers\' items"';
+      const final = !(NEXT[order.status] || []).length;
+      const locked = !Number(order.can_update) ? 'disabled title="Includes other sellers\' items"'
+        : final ? 'disabled title="Final status"' : '';
       return `<select ${locked} onchange="updateStatus(${order.id}, this.value)">${options}</select>`;
     }
 
@@ -57,6 +73,7 @@
         <td>${esc(o.buyer_name)}<br><span class="muted">${esc(o.buyer_email)}</span></td>
         <td>${new Date(o.created_at).toLocaleDateString()}</td>
         <td>BDT ${Number(o.total_amount).toFixed(2)}</td>
+        <td>${paymentText(o)}</td>
         <td>${esc(o.shipping_address || '-')}</td>
         <td>${statusDropdown(o)}</td>
       </tr>`;
@@ -68,9 +85,9 @@
         const orders = await Api.getAllOrders();
         body.innerHTML = orders.length
           ? orders.map(orderRow).join('')
-          : '<tr><td colspan="6">No orders yet.</td></tr>';
+          : '<tr><td colspan="7">No orders yet.</td></tr>';
       } catch (e) {
-        body.innerHTML = `<tr><td colspan="6" class="error">${e.message}</td></tr>`;
+        body.innerHTML = `<tr><td colspan="7" class="error">${e.message}</td></tr>`;
       }
     }
 

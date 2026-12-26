@@ -14,9 +14,10 @@
 
   <div class="container">
     <h2>Your Orders</h2>
+    <div id="banner"></div>
     <table>
-      <thead><tr><th>Order #</th><th>Date</th><th>Total</th><th>Status</th><th>Payment</th></tr></thead>
-      <tbody id="ordersBody"><tr><td colspan="4">Loading...</td></tr></tbody>
+      <thead><tr><th>Order #</th><th>Date</th><th>Total</th><th>Status</th><th>Payment</th><th></th></tr></thead>
+      <tbody id="ordersBody"><tr><td colspan="6">Loading...</td></tr></tbody>
     </table>
   </div>
 
@@ -30,6 +31,28 @@
     }
     renderNavAuthArea('navAuth');
 
+    const BANNERS = {
+      success: ['success', 'Payment received. Thank you! Your order is being prepared.'],
+      pending: ['muted', 'We have not received confirmation of your payment yet. If you paid, it will show here shortly. If not, use "Pay now".'],
+      failed: ['error', 'Payment did not go through. Your order is saved: use "Pay now" to try again, or cancel it.'],
+      cancelled: ['error', 'You cancelled the payment. Your order is saved: use "Pay now" to try again, or cancel it.'],
+      refund: ['error', 'Your payment arrived after this order was cancelled. Please contact us so we can refund you.']
+    };
+    const result = new URLSearchParams(location.search).get('payment');
+    if (BANNERS[result]) {
+      document.getElementById('banner').innerHTML = `<p class="${BANNERS[result][0]}">${BANNERS[result][1]}</p>`;
+    }
+
+    function paymentCell(o) {
+      if (o.status === 'cancelled') return o.payment_status === 'refund_due' ? 'Refund due' : '-';
+      if (o.payment_status === 'paid') return 'Paid';
+      if (o.payment_method === 'cod') return 'Cash on delivery';
+      return `<button class="btn" onclick="pay(${o.id})">Pay now</button>`;
+    }
+    function actionCell(o) {
+      return o.status === 'pending' ? `<button class="link-btn" onclick="cancelOrder(${o.id})">Cancel</button>` : '';
+    }
+
     async function loadOrders() {
       const body = document.getElementById('ordersBody');
       try {
@@ -39,18 +62,23 @@
               <tr>
                 <td>#${o.id}</td>
                 <td>${new Date(o.created_at).toLocaleDateString()}</td>
-                <td>BDT${Number(o.total_amount).toFixed(2)}</td>
-                <td>${o.status}</td>
-                <td>${o.payment_status === 'paid' ? 'Paid' : o.status === 'cancelled' ? '-'
-                  : `<button class="btn" onclick="pay(${o.id})">Pay now</button>`}</td>
+                <td>BDT ${Number(o.total_amount).toFixed(2)}</td>
+                <td>${esc(o.status)}</td>
+                <td>${paymentCell(o)}</td>
+                <td>${actionCell(o)}</td>
               </tr>`).join('')
-          : '<tr><td colspan="4">No orders yet.</td></tr>';
+          : '<tr><td colspan="6">No orders yet.</td></tr>';
       } catch (e) {
-        body.innerHTML = `<tr><td colspan="4" class="error">${e.message}</td></tr>`;
+        body.innerHTML = `<tr><td colspan="6" class="error">${esc(e.message)}</td></tr>`;
       }
     }
     async function pay(id) {
-      try { location.href = (await apiRequest(`/payments/init/${id}`, { method: 'POST', auth: true })).url; }
+      try { location.href = (await Api.startPayment(id)).url; }
+      catch (e) { alert(e.message); }
+    }
+    async function cancelOrder(id) {
+      if (!confirm(`Cancel order #${id}?`)) return;
+      try { await Api.cancelOrder(id); loadOrders(); }
       catch (e) { alert(e.message); }
     }
     loadOrders();
