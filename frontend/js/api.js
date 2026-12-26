@@ -64,8 +64,11 @@ const Api = {
     apiRequest(`/cart/${productId}`, { method: 'PUT', body: { quantity }, auth: true }),
   removeCartItem: (productId) => apiRequest(`/cart/${productId}`, { method: 'DELETE', auth: true }),
 
-  checkout: (shipping_address) =>
-    apiRequest('/orders/checkout', { method: 'POST', body: { shipping_address }, auth: true }),
+  checkout: (shipping_address, payment_method) =>
+    apiRequest('/orders/checkout', { method: 'POST', body: { shipping_address, payment_method }, auth: true }),
+  cancelOrder: (id) => apiRequest(`/orders/${id}/cancel`, { method: 'POST', auth: true }),
+  paymentConfig: () => apiRequest('/payments/config'),
+  startPayment: (orderId) => apiRequest(`/payments/init/${orderId}`, { method: 'POST', auth: true }),
   getOrders: () => apiRequest('/orders', { auth: true }),
   getOrder: (id) => apiRequest(`/orders/${id}`, { auth: true }),
    getAllOrders: () => apiRequest('/orders/all', { auth: true }),

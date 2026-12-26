@@ -14,8 +14,16 @@
 
   <form class="card" id="checkoutForm">
     <h2>Checkout</h2>
-    <textarea id="address" placeholder="Shipping address" rows="3" required></textarea>
-    <button type="submit" class="btn">Place Order</button>
+    <textarea id="address" placeholder="Shipping address" rows="3" required minlength="5" maxlength="255"></textarea>
+
+    <label style="display:block;margin:10px 0">
+      <input type="radio" name="pay" value="cod" checked> Cash on delivery
+    </label>
+    <label style="display:block;margin:10px 0" id="onlineLabel">
+      <input type="radio" name="pay" value="online"> Pay online (card / mobile banking)
+    </label>
+
+    <button type="submit" class="btn" id="placeBtn">Place Order</button>
     <div id="msg"></div>
   </form>
 
@@ -25,20 +33,33 @@
     requireLogin();
     renderNavAuthArea('navAuth');
 
+    Api.paymentConfig()
+      .then(c => { if (!c.online) document.getElementById('onlineLabel').style.display = 'none'; })
+      .catch(() => { document.getElementById('onlineLabel').style.display = 'none'; });
+
     document.getElementById('checkoutForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const msg = document.getElementById('msg');
+      const btn = document.getElementById('placeBtn');
+      const method = document.querySelector('input[name="pay"]:checked').value;
+      btn.disabled = true;
       try {
-        const res = await Api.checkout(document.getElementById('address').value);
-        msg.innerHTML = `<p class="success">Order #${res.order_id} placed! Redirecting to payment. Total: BDT${res.total.toFixed(2)}</p>`;
+        const res = await Api.checkout(document.getElementById('address').value, method);
+        if (method === 'cod') {
+          msg.innerHTML = `<p class="success">Order #${res.order_id} placed! Total: BDT ${res.total.toFixed(2)}. Pay on delivery.</p>`;
+          setTimeout(() => window.location.href = 'orders.html', 1200);
+          return;
+        }
+        msg.innerHTML = `<p class="success">Order #${res.order_id} placed. Redirecting to payment...</p>`;
         try {
-          const pay = await apiRequest(`/payments/init/${res.order_id}`, { method: 'POST', auth: true });
+          const pay = await Api.startPayment(res.order_id);
           window.location.href = pay.url;
-        } catch (e) {
+        } catch (err) {
           window.location.href = 'orders.html?payment=failed';
         }
       } catch (err) {
-        msg.innerHTML = `<p class="error">${err.message}</p>`;
+        msg.innerHTML = `<p class="error">${esc(err.message)}</p>`;
+        btn.disabled = false;
       }
     });
   </script>
