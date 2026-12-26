@@ -42,7 +42,11 @@
           role: document.getElementById('role').value,
           notify: document.getElementById('notify').checked
         });
-        window.location.href = 
+        if (res && res.needsVerification === false) {
+          window.location.href = 'login.html';
+          return;
+        }
+        window.location.href =
         'verify.html?email=' + encodeURIComponent(document.getElementById('email').value);
       } catch (err) {
         if (/verify your email/.test(err.message)) {
